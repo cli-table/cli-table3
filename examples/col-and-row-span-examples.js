@@ -62,6 +62,34 @@ module.exports = function (runTest) {
     return [makeTable, expected];
   });
 
+  it('Render multiple header rows', function () {
+    function makeTable() {
+      let table = new Table({
+        head: [{ content: 'Inventory', colSpan: 3, hAlign: 'center' }],
+        style: { head: [], border: [] },
+      });
+
+      // Add column labels before the data rows.
+      table.push(['Item', 'Stock', 'Aisle'], ['Bolts', 12, 'A2'], ['Nuts', 6, 'B1']);
+
+      return table;
+    }
+
+    let expected = [
+      '┌───────────────────────┐',
+      '│       Inventory       │',
+      '├───────┬───────┬───────┤',
+      '│ Item  │ Stock │ Aisle │',
+      '├───────┼───────┼───────┤',
+      '│ Bolts │ 12    │ A2    │',
+      '├───────┼───────┼───────┤',
+      '│ Nuts  │ 6     │ B1    │',
+      '└───────┴───────┴───────┘',
+    ];
+
+    return [makeTable, expected];
+  });
+
   it('use rowSpan to span rows - (rowSpan on the left side)', function () {
     function makeTable() {
       let table = new Table({ style: { head: [], border: [] } });
