@@ -72,6 +72,10 @@ table.push(
 console.log(table.toString());
 ```
 
+For [multiple header rows](https://github.com/cli-table/cli-table3/blob/master/advanced-usage.md#render-multiple-header-rows), give the first row to
+`head` and use `push()` to add the column labels before the data. The `style.head` option applies
+to the first row. To style the column labels, format the label strings before adding them.
+
 ### Vertical Tables
 ```javascript
 var Table = require('cli-table3');

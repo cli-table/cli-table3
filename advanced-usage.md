@@ -38,6 +38,28 @@
 ```
 
 
+##### Render multiple header rows
+    ┌───────────────────────┐
+    │       Inventory       │
+    ├───────┬───────┬───────┤
+    │ Item  │ Stock │ Aisle │
+    ├───────┼───────┼───────┤
+    │ Bolts │ 12    │ A2    │
+    ├───────┼───────┼───────┤
+    │ Nuts  │ 6     │ B1    │
+    └───────┴───────┴───────┘
+```javascript
+      let table = new Table({
+        head: [{ content: 'Inventory', colSpan: 3, hAlign: 'center' }],
+        style: { head: [], border: [] },
+      });
+
+      // Add column labels before the data rows.
+      table.push(['Item', 'Stock', 'Aisle'], ['Bolts', 12, 'A2'], ['Nuts', 6, 'B1']);
+
+```
+
+
 ##### use rowSpan to span rows - (rowSpan on the left side)
     ┌───────────┬───────────┬───────┐
     │ greetings │           │ hello │
