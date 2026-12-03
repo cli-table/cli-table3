@@ -171,6 +171,12 @@ console.log(table.toString());
 
 ## Colors
 
+Ansis-based header and border styling requires cli-table3 0.7.0 or later.
+Check [npm](https://www.npmjs.com/package/cli-table3) for the latest published version.
+Version 0.6.5 uses `@colors/colors` for header and border styles and may still emit
+color with `NO_COLOR=1`. To disable those styles in 0.6.5, set
+`style: { head: [], border: [] }`.
+
 You can colorize the text in the table head and the table border with 16 named colors or with truecolor using a hex code.
 The color and styles can be combined.
 
@@ -232,7 +238,7 @@ style: {
 
 ### Colorizing table cells
 
-To colorize cells can be used [ansis](https://github.com/webdiscus/ansis), which is already included in this package as an optional dependency.
+Add [ansis](https://github.com/webdiscus/ansis) to your project's dependencies to color individual cells.
 
 For example, apply an individual color to the single cell in the table body:
 ```js
