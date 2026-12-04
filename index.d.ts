@@ -20,6 +20,7 @@ declare namespace CliTable3 {
     type VerticalAlignment = "top" | "center" | "bottom";
 
     interface TableOptions {
+        debug?: boolean | number | string;
         truncate: string;
         colWidths: Array<number | null>;
         rowHeights: Array<number | null>;
@@ -70,6 +71,7 @@ declare namespace CliTable3 {
     interface GenericTable<T> extends Array<T> {
         options: TableInstanceOptions;
         readonly width: number;
+        readonly messages?: string[];
     }
 
     type Table = GenericTable<HorizontalTableRow|VerticalTableRow|CrossTableRow>;
@@ -87,8 +89,12 @@ declare namespace CliTable3 {
 }
 
 interface CliTable3 {
+    new (options: CliTable3.TableConstructorOptions & {
+        debug: true | 1 | 2 | 3 | "1" | "2" | "3";
+    }): CliTable3.Table & { readonly messages: string[] };
     new (options?: CliTable3.TableConstructorOptions): CliTable3.Table;
     readonly prototype: CliTable3.Table;
+    reset(): void;
 }
 
 declare const CliTable3: CliTable3;
