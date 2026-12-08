@@ -12,9 +12,9 @@ jobs:
         # to reflect the release schedule. https://nodejs.org/en/about/releases/
         node-version: [16.x, 18.x, 20.x, 22.x]
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v7
     - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v2
+      uses: actions/setup-node@v7
       with:
         node-version: ${{ matrix.node-version }}
         cache: 'yarn'
