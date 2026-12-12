@@ -77,12 +77,9 @@ class Cell {
     const { wordWrap = tableWordWrap } = this.options;
     if (this.fixedWidth && wordWrap) {
       this.fixedWidth -= this.paddingLeft + this.paddingRight;
-      if (this.colSpan) {
-        let i = 1;
-        while (i < this.colSpan) {
-          this.fixedWidth += tableOptions.colWidths[this.x + i];
-          i++;
-        }
+      for (let i = 1; i < this.colSpan; i++) {
+        // Each internal separator gives the spanning cell one more character, as in init().
+        this.fixedWidth = sumPlusOne(this.fixedWidth, tableOptions.colWidths[this.x + i]);
       }
       const { wrapOnWordBoundary: tableWrapOnWordBoundary = true } = tableOptions;
       const { wrapOnWordBoundary = tableWrapOnWordBoundary } = this.options;
