@@ -2,6 +2,32 @@ describe('@api Table ', function () {
   const Table = require('..');
   const colors = require('ansis');
 
+  it.each([true, false])('uses the full span width when wrapOnWordBoundary is %s', function (wrapOnWordBoundary) {
+    const table = new Table({
+      style: { border: [], head: [] },
+      colWidths: [3, 5, 5],
+      rowHeights: [1],
+      wordWrap: true,
+      wrapOnWordBoundary,
+    });
+    table.push(['A', { colSpan: 2, content: 'June 2026' }]);
+    expect(table.toString()).toEqual(['┌───┬───────────┐', '│ A │ June 2026 │', '└───┴───────────┘'].join('\n'));
+  });
+
+  it('allows both internal separators in a three-column span and wraps overflow', function () {
+    const table = new Table({ style: { border: [], head: [] }, colWidths: [3, 4, 3], wordWrap: true });
+    table.push([{ colSpan: 3, content: 'April 2026 extra' }]);
+    expect(table.toString()).toEqual(
+      ['┌────────────┐', '│ April 2026 │', '│ extra      │', '└────────────┘'].join('\n')
+    );
+  });
+
+  it('still lets an unspecified column in a span grow to fit its content', function () {
+    const table = new Table({ style: { border: [], head: [] }, colWidths: [5], wordWrap: true });
+    table.push([{ colSpan: 2, content: 'June 2026' }]);
+    expect(table.toString()).toContain('│ June 2026 │');
+  });
+
   it('wordWrap with colored text', function () {
     let table = new Table({ style: { border: [], head: [] }, wordWrap: true, colWidths: [7, 9] });
 
