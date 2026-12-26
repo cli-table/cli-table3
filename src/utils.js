@@ -301,10 +301,11 @@ function textWrap(maxLength, input) {
 
 function multiLineWordWrap(maxLength, input, wrapOnWordBoundary = true) {
   let output = [];
-  input = input.split('\n');
+  input = input.split(/\r?\n/);
   const handler = wrapOnWordBoundary ? wordWrap : textWrap;
   for (let i = 0; i < input.length; i++) {
-    output.push.apply(output, handler(maxLength, input[i]));
+    const line = input[i];
+    output.push.apply(output, line === '' ? [''] : handler(maxLength, line));
   }
   return output;
 }

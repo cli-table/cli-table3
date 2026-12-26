@@ -2,6 +2,24 @@ describe('@api Table ', function () {
   const Table = require('..');
   const colors = require('ansis');
 
+  it.each([true, false])('preserves explicit blank lines with wrapOnWordBoundary=%s', function (wrapOnWordBoundary) {
+    const table = new Table({ colWidths: [6], wordWrap: true, wrapOnWordBoundary, style: { border: [] } });
+    table.push(['\nabc\n\ndef\n']);
+    const crlf = new Table({ colWidths: [6], wordWrap: true, wrapOnWordBoundary, style: { border: [] } });
+    crlf.push(['\r\nabc\r\n\r\ndef\r\n']);
+    expect(crlf.toString()).toBe(table.toString());
+
+    expect(table.toString().split('\n')).toEqual([
+      '┌──────┐',
+      '│      │',
+      '│ abc  │',
+      '│      │',
+      '│ def  │',
+      '│      │',
+      '└──────┘',
+    ]);
+  });
+
   it('wordWrap with colored text', function () {
     let table = new Table({ style: { border: [], head: [] }, wordWrap: true, colWidths: [7, 9] });
 
