@@ -301,7 +301,7 @@ function textWrap(maxLength, input) {
 
 function multiLineWordWrap(maxLength, input, wrapOnWordBoundary = true) {
   let output = [];
-  input = input.split('\n');
+  input = input.split(/\r?\n/);
   const handler = wrapOnWordBoundary ? wordWrap : textWrap;
   for (let i = 0; i < input.length; i++) {
     const line = input[i];
