@@ -174,6 +174,61 @@ describe('utils', function () {
       expect(truncate('漢字testてすと', 12)).toEqual('漢字testて…');
     });
 
+    it('does not split supplementary characters when only one column remains', function () {
+      expect(truncate('a🦊b', 3)).toEqual('a…');
+      expect(truncate('𠮷田X', 2)).toEqual('…');
+      expect(truncate('a🦊bc', 4)).toEqual('a🦊…');
+      expect(truncate('a🦊\x1b[31mbcd\x1b[39m', 3)).toEqual('a…');
+    });
+
+    it('measures a wide prefix even when combining marks balance the total width', function () {
+      expect(truncate('界e\u0301foo', 2)).toEqual('…');
+      expect(truncate('界e\u0301foo', 4)).toEqual('界e\u0301…');
+    });
+
+    it('keeps the longest fitting prefix of a long colored cell', function () {
+      expect(truncate('\x1b[31mabc' + '漢'.repeat(2048) + '\x1b[39m', 9)).toEqual('\x1b[31mabc漢漢\x1b[39m…');
+    });
+
+    it('closes nested and compound styles before the ellipsis', function () {
+      expect(truncate('\x1b[1;31ma界界\x1b[0mb', 3)).toEqual('\x1b[1;31ma\x1b[0m…');
+      expect(truncate('\x1b[53ma界界\x1b[55m', 3)).toEqual('\x1b[53ma\x1b[55m…');
+      expect(truncate('\x1b[2ma界界\x1b[31m界\x1b[39m\x1b[22m', 3)).toEqual('\x1b[2ma\x1b[22m…');
+    });
+
+    it('does not reset outer colors after a style was already closed', function () {
+      for (const [on, off] of [
+        [1, 22],
+        [2, 22],
+        [5, 25],
+        [8, 28],
+        [53, 55],
+      ]) {
+        const styled = `\x1b[${on}mab\x1b[${off}m`;
+        expect(truncate(styled + 'cdefgh', 5)).toEqual(styled + 'cd…');
+      }
+    });
+
+    it('resets all attributes when an extended color shares a code with another style', function () {
+      for (const style of ['38;5;202;1', '48;2;20;31;45;4', '38;2;255;10;20;48;2;0;0;0']) {
+        expect(truncate(`\x1b[${style}ma界界\x1b[0m`, 3)).toEqual(`\x1b[${style}ma\x1b[0m…`);
+      }
+    });
+
+    it('closes the second hyperlink when its colored text is truncated', function () {
+      const first = utils.hyperlink('https://example.com', 'X');
+      const second = utils.hyperlink('https://example.org', '\x1b[31ma界界\x1b[39m');
+      const result = truncate(first + second, 4);
+      expect(result.match(/\x1b\]8;;\x07/g)).toHaveLength(2);
+      expect(strlen(result)).toBe(3);
+    });
+
+    it('closes a hyperlink with an id when its text is truncated', function () {
+      const start = '\x1b]8;id=demo;https://example.com\x07';
+      const end = '\x1b]8;;\x07';
+      expect(truncate(start + 'abcdefgh' + end, 4)).toEqual(start + 'abc…' + end);
+    });
+
     it('handles color code with CJK chars', function () {
       let original = '漢字\x1b[31m漢字\x1b[0m漢字';
       let expected = '漢字\x1b[31m漢字\x1b[0m漢…';
