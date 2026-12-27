@@ -1,7 +1,7 @@
 const stringWidth = require('string-width');
 
 function codeRegex(capture) {
-  return capture ? /\u001b\[((?:\d*;){0,5}\d*)m/g : /\u001b\[(?:\d*;){0,5}\d*m/g;
+  return capture ? /\u001b\[([\d;]*)m/g : /\u001b\[[\d;]*m/g;
 }
 
 function strlen(str) {
@@ -9,7 +9,7 @@ function strlen(str) {
   let stripped = ('' + str).replace(code, '');
   let split = stripped.split('\n');
   return split.reduce(function (memo, s) {
-    return stringWidth(s) > memo ? stringWidth(s) : memo;
+    return Math.max(memo, stringWidth(s));
   }, 0);
 }
 
@@ -53,13 +53,23 @@ function addToCodeCache(name, on, off) {
 
 //https://github.com/Marak/colors.js/blob/master/lib/styles.js
 addToCodeCache('bold', 1, 22);
+addToCodeCache('dim', 2, 22);
 addToCodeCache('italics', 3, 23);
 addToCodeCache('underline', 4, 24);
+addToCodeCache('blink', 5, 25);
 addToCodeCache('inverse', 7, 27);
+addToCodeCache('hidden', 8, 28);
 addToCodeCache('strikethrough', 9, 29);
+addToCodeCache('overline', 53, 55);
 
 function updateState(state, controlChars) {
   let controlCode = controlChars[1] ? parseInt(controlChars[1].split(';')[0]) : 0;
+  // Normal intensity ends both bold and dim.
+  if (controlCode === 22) {
+    delete state.bold;
+    delete state.dim;
+    return;
+  }
   if ((controlCode >= 30 && controlCode <= 39) || (controlCode >= 90 && controlCode <= 97)) {
     state.lastForegroundAdded = controlChars[0];
     return;
@@ -140,16 +150,26 @@ function rewindState(state, ret) {
   return ret;
 }
 
-function truncateWidth(str, desiredLength) {
-  if (str.length === strlen(str)) {
-    return str.substr(0, desiredLength);
+function truncateWidth(str, desiredLength, width) {
+  if (!/[^\x20-\x7e]/.test(str)) {
+    return str.slice(0, desiredLength);
   }
 
-  while (strlen(str) > desiredLength) {
-    str = str.slice(0, -1);
+  while (width > desiredLength) {
+    // At most two columns fit in a code unit. Discard only the suffix that cannot fit.
+    let end = str.length - Math.ceil((width - desiredLength) / 2);
+    if (str.charCodeAt(end - 1) >= 0xd800 && str.charCodeAt(end - 1) <= 0xdbff) {
+      end--;
+    }
+    str = str.slice(0, end);
+    width = strlen(str);
   }
 
   return str;
+}
+
+function isSingleColor(params) {
+  return /^(?:[34]\d|9[0-7]|10[0-7]|[34]8;(?:5;\d+|2;\d+;\d+;\d+))$/.test(params);
 }
 
 function truncateWidthWithAnsi(str, desiredLength) {
@@ -160,27 +180,36 @@ function truncateWidthWithAnsi(str, desiredLength) {
   let ret = '';
   let myArray;
   let state = {};
+  let resetAll = false;
 
   while (retLen < desiredLength) {
     myArray = code.exec(str);
-    let toAdd = split[splitIndex];
+    const toAdd = split[splitIndex];
     splitIndex++;
-    if (retLen + strlen(toAdd) > desiredLength) {
-      toAdd = truncateWidth(toAdd, desiredLength - retLen);
+    const width = strlen(toAdd);
+    if (retLen + width > desiredLength) {
+      ret += truncateWidth(toAdd, desiredLength - retLen, width);
+      break;
     }
     ret += toAdd;
-    retLen += strlen(toAdd);
+    retLen += width;
 
     if (retLen < desiredLength) {
       if (!myArray) {
         break;
-      } // full-width chars may cause a whitespace which cannot be filled
+      }
       ret += myArray[0];
       updateState(state, myArray);
+      // Compound or untracked styles can have their closing codes in the discarded suffix.
+      if (!myArray[1] || myArray[1] === '0') {
+        resetAll = false;
+      } else if (!codeCache[myArray[0]] && !isSingleColor(myArray[1])) {
+        resetAll = true;
+      }
     }
   }
 
-  return unwindState(state, ret);
+  return resetAll ? ret + '\x1b[0m' : unwindState(state, ret);
 }
 
 function truncate(str, desiredLength, truncateChar) {
@@ -195,10 +224,9 @@ function truncate(str, desiredLength, truncateChar) {
 
   ret += truncateChar;
 
-  const hrefTag = '\x1B]8;;\x07';
-
-  if (str.includes(hrefTag) && !ret.includes(hrefTag)) {
-    ret += hrefTag;
+  const closeLink = '\x1B]8;;\x07';
+  if (str.includes(closeLink) && ret.lastIndexOf('\x1B]8;') > ret.lastIndexOf(closeLink)) {
+    ret += closeLink;
   }
 
   return ret;
