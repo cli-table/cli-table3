@@ -2,6 +2,30 @@ describe('@api Table ', function () {
   const Table = require('..');
   const colors = require('ansis');
 
+  it('resizes automatic columns and rows after measuring the table', function () {
+    const table = new Table({ style: { border: [], head: [] }, colWidths: [null, 6] });
+    table.push(['a', 'b']);
+    expect(table.width).toBe(12);
+
+    table[0] = ['updated\nsecond', '123456789'];
+    expect(table.toString()).toBe(
+      ['┌─────────┬──────┐', '│ updated │ 123… │', '│ second  │      │', '└─────────┴──────┘'].join('\n')
+    );
+
+    table[0] = ['a', 'b'];
+    expect(table.width).toBe(12);
+  });
+
+  it('keeps shared dimension options unchanged when rendering', function () {
+    const colWidths = [null, 6];
+    const rowHeights = [1, null];
+    const table = new Table({ colWidths, rowHeights });
+    table.push(['a', 'b'], ['c\nd', 'e']);
+    table.toString();
+    expect(colWidths).toEqual([null, 6]);
+    expect(rowHeights).toEqual([1, null]);
+  });
+
   it('wordWrap with colored text', function () {
     let table = new Table({ style: { border: [], head: [] }, wordWrap: true, colWidths: [7, 9] });
 

@@ -55,20 +55,26 @@ class Table extends Array {
       }, this);
     }, this);
 
-    tableLayout.computeWidths(this.options.colWidths, cells);
-    tableLayout.computeHeights(this.options.rowHeights, cells);
+    // Computed dimensions apply only to this render. Keep automatic sizes for the next one.
+    const options = {
+      ...this.options,
+      colWidths: this.options.colWidths.slice(),
+      rowHeights: this.options.rowHeights.slice(),
+    };
+    tableLayout.computeWidths(options.colWidths, cells);
+    tableLayout.computeHeights(options.rowHeights, cells);
 
     cells.forEach(function (row) {
       row.forEach(function (cell) {
-        cell.init(this.options);
-      }, this);
-    }, this);
+        cell.init(options);
+      });
+    });
 
     let result = [];
 
     for (let rowIndex = 0; rowIndex < cells.length; rowIndex++) {
       let row = cells[rowIndex];
-      let heightOfRow = this.options.rowHeights[rowIndex];
+      let heightOfRow = options.rowHeights[rowIndex];
 
       if (rowIndex === 0 || !this.options.style.compact || (rowIndex == 1 && headersPresent)) {
         doDraw(row, 'top', result);
