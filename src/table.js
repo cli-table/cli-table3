@@ -88,7 +88,7 @@ class Table extends Array {
 
   get width() {
     let str = this.toString().split('\n');
-    return str[0].length;
+    return utils.strlen(str[0]);
   }
 }
 
