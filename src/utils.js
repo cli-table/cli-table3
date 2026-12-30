@@ -59,27 +59,34 @@ addToCodeCache('inverse', 7, 27);
 addToCodeCache('strikethrough', 9, 29);
 
 function updateState(state, controlChars) {
-  let controlCode = controlChars[1] ? parseInt(controlChars[1].split(';')[0]) : 0;
-  if ((controlCode >= 30 && controlCode <= 39) || (controlCode >= 90 && controlCode <= 97)) {
-    state.lastForegroundAdded = controlChars[0];
-    return;
-  }
-  if ((controlCode >= 40 && controlCode <= 49) || (controlCode >= 100 && controlCode <= 107)) {
-    state.lastBackgroundAdded = controlChars[0];
-    return;
-  }
-  if (controlCode === 0) {
-    for (let i in state) {
-      /* istanbul ignore else */
-      if (Object.prototype.hasOwnProperty.call(state, i)) {
-        delete state[i];
+  let parameters = controlChars[1].split(';');
+  for (let i = 0; i < parameters.length; i++) {
+    let controlCode = parameters[i] ? parseInt(parameters[i]) : 0;
+    let sequence = parameters[i];
+    if (controlCode === 38 || controlCode === 48) {
+      // Palette indices and RGB components are arguments, not separate SGR codes.
+      let count = parameters[i + 1] === '5' ? 2 : parameters[i + 1] === '2' ? 4 : 0;
+      sequence = parameters.slice(i, i + count + 1).join(';');
+      i += count;
+    }
+    let code = '\u001b[' + sequence + 'm';
+    if ((controlCode >= 30 && controlCode <= 39) || (controlCode >= 90 && controlCode <= 97)) {
+      state.lastForegroundAdded = code;
+    } else if ((controlCode >= 40 && controlCode <= 49) || (controlCode >= 100 && controlCode <= 107)) {
+      state.lastBackgroundAdded = code;
+    } else if (controlCode === 0) {
+      for (let key in state) {
+        /* istanbul ignore else */
+        if (Object.prototype.hasOwnProperty.call(state, key)) {
+          delete state[key];
+        }
+      }
+    } else {
+      let info = codeCache[code];
+      if (info) {
+        state[info.set] = info.to;
       }
     }
-    return;
-  }
-  let info = codeCache[controlChars[0]];
-  if (info) {
-    state[info.set] = info.to;
   }
 }
 
